@@ -19,22 +19,267 @@
 .expiry-reader{margin:10px 0;padding:10px;border-radius:12px;background:#f2f6fa}.expiry-reader .btn{margin:3px 0;min-height:40px}.expiry-reader .diary-meta{margin:6px 0}.expiry-reader .field{margin-bottom:6px}
 .product-picture{position:relative;display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;width:52px;height:52px;overflow:hidden;border-radius:12px;background:#f1f4f8}.product-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}.steps{padding-left:28px;line-height:1.75}.steps li{padding:8px 8px 16px}.variant-button{margin:-5px 0 17px 10px}.sheet h3{margin-top:22px}
 
-.weekly-form fieldset,.weekly-price{min-width:0}
-.weekly-form fieldset{margin:12px 0 0;padding:0;border:0}
-.weekly-form legend{padding:0;margin-bottom:6px;color:#536d61;font-weight:800;font-size:12px}
-.weekly-choices,.weekly-days{display:flex;flex-wrap:wrap;gap:6px}
-.weekly-choice{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:11px;padding:8px;font-size:13px;font-weight:650}
-.weekly-choice:has(:checked){background:var(--mint);border-color:#b4d2c4}
-.weekly-choice input{margin:0;accent-color:var(--forest)}
-.weekly-form .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.weekly-form input[type=date]{min-width:0}
-.weekly-actions{display:grid;gap:8px;margin:12px 0}
-.weekly-list{list-style:none;padding:0;margin:12px 0}
-.weekly-meal{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.weekly-meal strong,.weekly-meal small,.weekly-budget strong,.weekly-budget small{display:block}
-.weekly-meal small,.weekly-budget small{color:#536d61}
-.weekly-meal div{min-width:0}
-.weekly-meal button{flex:none}
-.weekly-budget strong{font-size:25px;line-height:1.2}
-.weekly-budget p{margin:8px 0}
-.weekly-price .field{min-width:0}
+.calendar-mark {
+ position:relative;
+ display:inline-block;
+ flex:none;
+ width:23px;
+ height:21px;
+ border:2px solid currentColor;
+ border-radius:5px;
+}
+.calendar-mark::before {
+ position:absolute;
+ content:"";
+ top:4px;
+ left:0;
+ right:0;
+ border-top:2px solid currentColor;
+}
+.calendar-mark::after {
+ position:absolute;
+ content:"";
+ top:9px;
+ left:4px;
+ width:3px;
+ height:3px;
+ border-radius:1px;
+ background:currentColor;
+ box-shadow:6px 0 currentColor,0 4px currentColor,6px 4px currentColor;
+}
+.bottom .calendar-mark {
+ margin:3px 0 4px;
+}
+.weekly-home-entry {
+ margin-top:17px;
+ margin-bottom:17px;
+}
+.weekly-entry {
+ width:100%;
+ min-height:76px;
+ display:flex;
+ align-items:center;
+ gap:13px;
+ padding:14px 16px;
+ margin:0 0 12px;
+ border-radius:19px;
+ color:white;
+ background:var(--forest);
+ text-align:left;
+}
+.weekly-home-entry .weekly-entry {
+ margin-bottom:0;
+}
+.weekly-entry strong,.weekly-entry small {
+ display:block;
+}
+.weekly-entry strong {
+ font-size:19px;
+ line-height:1.2;
+}
+.weekly-entry small {
+ margin-top:3px;
+ font-size:13px;
+ color:#d7e3ff;
+}
+.weekly-entry-arrow {
+ margin-left:auto;
+ font-size:29px;
+ line-height:1;
+}
+.weekly-header {
+ padding:13px 20px 24px;
+ border-radius:0 0 25px 25px;
+ background:var(--forest);
+ color:white;
+}
+.weekly-back {
+ min-height:44px;
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ padding:0 8px;
+ margin:0 0 5px -8px;
+ border-radius:9px;
+ background:transparent;
+ color:white;
+ font-weight:700;
+}
+.weekly-back span {
+ font-size:20px;
+}
+.weekly-header h1 {
+ margin:0;
+ font-size:clamp(28px,7vw,36px);
+ letter-spacing:-.03em;
+ line-height:1.12;
+}
+.weekly-header p {
+ margin:8px 0 0;
+ color:#d7e3ff;
+}
+.weekly-content {
+ padding:16px 20px 6px;
+}
+.weekly-content h2 {
+ margin:0 0 12px;
+ font-size:21px;
+ line-height:1.2;
+}
+.weekly-group h2 {
+ font-size:18px;
+}
+.weekly-group {
+ min-width:0;
+ margin-bottom:12px;
+ padding:15px;
+}
+.weekly-page .btn,
+.weekly-page .field {
+ min-height:46px;
+}
+.weekly-page .field {
+ min-width:0;
+ font-size:16px;
+}
+.weekly-page .grid2 {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.weekly-page .label {
+ color:var(--ink);
+ font-size:13px;
+ margin-top:0;
+}
+.weekly-group .muted {
+ margin:10px 0 0;
+}
+.weekly-form fieldset,.weekly-price {
+ min-width:0;
+}
+.weekly-form fieldset {
+ margin:14px 0 0;
+ padding:0;
+ border:0;
+}
+.weekly-form legend {
+ padding:0;
+ margin-bottom:7px;
+ color:var(--ink);
+ font-weight:750;
+ font-size:13px;
+}
+.weekly-choices,.weekly-days {
+ display:grid;
+ gap:6px;
+}
+.weekly-choices {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.weekly-days {
+ grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.weekly-choice {
+ position:relative;
+ display:grid;
+ place-items:center;
+ min-height:44px;
+ padding:4px;
+ border:1px solid var(--line);
+ border-radius:10px;
+ background:white;
+ color:var(--ink);
+ font-size:14px;
+ font-weight:700;
+ cursor:pointer;
+}
+.weekly-choice:has(:checked) {
+ background:var(--forest);
+ color:white;
+ border-color:var(--forest);
+}
+.weekly-choice:focus-within {
+ outline:3px solid #deac36;
+ outline-offset:2px;
+}
+.weekly-choice input {
+ position:absolute;
+ opacity:0;
+ margin:0;
+}
+.weekly-preferences {
+ padding-top:0;
+ padding-bottom:0;
+}
+.weekly-preferences[open] {
+ padding-bottom:15px;
+}
+.weekly-preferences summary {
+ padding:13px 0;
+ font-size:16px;
+ font-weight:750;
+ cursor:pointer;
+}
+.weekly-preferences fieldset+.label {
+ margin-top:14px;
+}
+.weekly-review {
+ margin-bottom:12px;
+}
+.weekly-actions {
+ display:grid;
+ gap:8px;
+ margin:12px 0;
+}
+.weekly-primary {
+ position:sticky;
+ z-index:2;
+ bottom:calc(61px + max(12px,env(safe-area-inset-bottom)));
+ padding:8px 0;
+ background:var(--bg);
+}
+.weekly-primary .btn {
+ min-height:54px;
+ font-size:16px;
+}
+.weekly-list {
+ list-style:none;
+ padding:0;
+ margin:12px 0;
+}
+.weekly-meal {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+}
+.weekly-meal strong,.weekly-meal small,.weekly-budget strong,.weekly-budget small {
+ display:block;
+}
+.weekly-meal small,.weekly-budget small {
+ color:var(--muted);
+}
+.weekly-meal div {
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.weekly-meal button {
+ flex:none;
+}
+.weekly-budget strong {
+ font-size:27px;
+ line-height:1.2;
+}
+.weekly-budget p {
+ margin:8px 0;
+}
+.weekly-price .label {
+ margin-top:10px;
+}
+@media(min-width:480px) {
+ .weekly-days {grid-template-columns:repeat(7,minmax(0,1fr))}
+}
+@media(max-width:360px) {
+ .weekly-header,.weekly-content {padding-left:14px;padding-right:14px}
+ .weekly-group {padding-left:12px;padding-right:12px}
+ .weekly-page .field {padding-left:8px;padding-right:8px}
+}

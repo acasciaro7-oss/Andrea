@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='1.7.0';
+const APP_VERSION='1.7.1';
 let recipeDifficulty='Tutte',recipeExclude='',inventoryOrder='expiry',lastUndo=null;
 let barcodeOnly=false;
 const baseProductForm=productForm,baseRecipeControls=recipeControls,baseSettings=settings;
@@ -19,12 +19,16 @@ function shoppingAdd(name,qty,unit){
  if(old){if(qty)old.qty=Math.max(Number(old.qty)||0,qty);return false}
  db.shop.push({id:id(),name,done:false,...(qty?{qty,unit}:{})});return true;
 }
+function weeklyEntryButton(){
+ return '<button type="button" class="weekly-entry" data-a="weeklyStart"><i class="calendar-mark" aria-hidden="true"></i><span><strong>Menu settimanale</strong><small>Organizza i pasti e prepara la spesa</small></span><span class="weekly-entry-arrow" aria-hidden="true">›</span></button>';
+}
 home=function(){
  const active=db.items.filter(Kitchen.usable),urgent=active.filter(p=>Food.days(p.exp)!==null&&Food.days(p.exp)<=7).sort((a,b)=>a.exp.localeCompare(b.exp));
  const expired=db.items.filter(p=>Number(p.qty)>0&&Food.days(p.exp)!==null&&Food.days(p.exp)<0),low=Kitchen.lowStock(db.items);
  const ranked=sortedRecipes(recipeData),chosen=[];for(const r of ranked){if(!chosen.some(x=>x[5].category===r[5].category))chosen.push(r);if(chosen.length===3)break}for(const r of ranked){if(chosen.length===3)break;if(!chosen.includes(r))chosen.push(r)}
  return '<header class="hero"><div class="brandbar"><img class="brandicon" src="brand-icon-light.webp" alt="" width="60" height="60"><div class="brand-name"><img class="wordmark" src="brand-wordmark.webp" alt="MyFoodWorld" width="724" height="108"><small>Your food. Your world.</small></div><button class="settings" data-a="settings" aria-label="Impostazioni">⚙</button></div><div class="welcome"><span class="eyebrow">La tua cucina, ogni giorno</span><h1>Ciao! Cosa cuciniamo?</h1><p>Usa quello che hai. Compra solo quello che manca.</p></div></header>'+
  '<div class="summary"><button class="metric" data-a="tab" data-v="items"><i>🥫</i><b>'+active.length+'</b><small>Lotti disponibili</small></button><button class="metric" data-a="showUrgent"><i>⏳</i><b>'+urgent.length+'</b><small>Entro 7 giorni</small></button><button class="metric" data-a="tab" data-v="shop"><i>🛍️</i><b>'+allShopping().length+'</b><small>Da comprare</small></button></div>'+
+ '<div class="section weekly-home-entry">'+weeklyEntryButton()+'</div>'+
  '<section class="section quick-actions"><button class="btn" data-a="barcodeMenu">▥ Leggi barcode</button><button class="btn alt" data-a="scanMenu">📸 Foto o scontrino</button><button class="btn white" data-a="new">+ Aggiungi a mano</button></section>'+
  (!active.length?'<section class="section"><div class="empty"><b>Inizia con 5 prodotti</b><p>Prova il barcode o una foto. Potrai sempre correggere tutto prima di salvare.</p><button class="btn" data-a="startTest">Avvia la prova di 2 minuti</button></div></section>':'')+
  '<section class="section"><div class="row"><h2>Da consumare presto</h2><button class="btn small white" data-a="showUrgent">Vedi tutti</button></div>'+
@@ -57,7 +61,7 @@ detail=function(name){
  const r=recipeData.find(x=>x[0]===name);if(!r)return;const m=r[5],fav=db.favorites.includes(m.id),needs=Kitchen.recipeNeeds(m,db.people,db.items),est=recipeNutrition(r,db.people);
  open({title:esc(r[0]),body:'<p class="muted">⏱ '+r[2]+' · '+db.people+' persone · '+Kitchen.difficulty(m)+' (indicativa)</p><div class="row"><button class="btn small white" data-a="favorite" data-v="'+esc(m.id)+'">'+(fav?'★ Nei preferiti':'☆ Salva nei preferiti')+'</button><button class="btn small alt" data-a="planAdd" data-v="'+esc(m.id)+'">+ Piano pasti</button></div><h3>Ingredienti per '+db.people+' persone</h3>'+needs.map(n=>'<div class="card"><div class="row"><b>'+esc(n.name)+'</b><span>'+amountLabel(n.qty,n.unit)+'</span></div><small class="diary-meta">'+(!n.missing?'✓ Dosi disponibili':n.uncertain?'Quantità presente da verificare: serve '+amountLabel(n.qty,n.unit):'Mancano '+amountLabel(n.missing,n.unit))+'</small></div>').join('')+'<p class="notice">'+esc(m.note)+' La quantità dei prodotti senza peso noto va verificata. La disponibilità non verifica gli allergeni.</p><h3>Preparazione</h3><ol class="steps">'+r[4].map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>'+(est?'<p class="notice">Stima per persona dai prodotti della dispensa: '+numText(est.totals.kcal)+' kcal · P '+numText(est.totals.protein)+' g · C '+numText(est.totals.carbs)+' g · G '+numText(est.totals.fat)+' g. Condimenti esclusi.</p>':'<p class="muted">Nutrizione sconosciuta: mancano dati o unità confrontabili per alcuni ingredienti.</p>')+'<button class="btn full" data-a="missing" data-v="'+esc(r[0])+'">Aggiungi le quantità mancanti alla spesa</button><button class="btn white full" data-a="cook" data-v="'+esc(m.id)+'">Ho cucinato: aggiorna le scorte</button><button class="btn white full" data-a="diaryRecipe" data-v="'+esc(r[0])+'">Registra nel diario alimentare</button>'});
 };
-shopping=function(){const rows=allShopping(),low=Kitchen.lowStock(db.items);return banner('Lista della spesa','Le quantità del piano si aggiornano con le scorte')+'<section class="section"><div class="row"><input class="field" id="shopName" aria-label="Alimento da comprare" placeholder="Aggiungi alla lista"><button class="btn" data-a="shopAdd" aria-label="Aggiungi alla lista">+</button></div><button class="btn white full" data-a="planView">Piano pasti · '+(db.plan||[]).length+' ricette</button><div style="height:14px"></div>'+rows.map(p=>'<div class="card"><div class="row"><div><b>'+esc(p.name)+'</b><small class="diary-meta">'+(p.qty?amountLabel(p.qty,p.unit):'Quantità da scegliere')+(p.origin==='plan'||p.fromPlan?' · Dal piano pasti':'')+(p.uncertain?' · Controlla prima la quantità in casa':'')+'</small></div><button class="btn small" data-a="buyRow" data-v="'+esc(p.id)+'">Comprato</button>'+(p.origin==='manual'?'<button class="btn small red" data-a="shopRemove" data-v="'+esc(p.id)+'" aria-label="Rimuovi '+esc(p.name)+'">×</button>':'')+'</div></div>').join('')+(!rows.length?'<div class="empty"><b>La lista è vuota</b><p>Aggiungi un alimento o pianifica una ricetta.</p></div>':'')+(low.length?'<h2>Scorte sotto il minimo</h2>'+low.map(p=>'<button class="opt" data-a="restock" data-v="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>+ '+amountLabel(p.needed,p.unit)+'</span></button>').join(''):'')+'</section>'};
+shopping=function(){const rows=allShopping(),low=Kitchen.lowStock(db.items);return banner('Lista della spesa','Le quantità del piano si aggiornano con le scorte')+'<section class="section">'+weeklyEntryButton()+'<div class="row"><input class="field" id="shopName" aria-label="Alimento da comprare" placeholder="Aggiungi alla lista"><button class="btn" data-a="shopAdd" aria-label="Aggiungi alla lista">+</button></div><button class="btn white full" data-a="planView">Piano pasti · '+(db.plan||[]).length+' ricette</button><div style="height:14px"></div>'+rows.map(p=>'<div class="card"><div class="row"><div><b>'+esc(p.name)+'</b><small class="diary-meta">'+(p.qty?amountLabel(p.qty,p.unit):'Quantità da scegliere')+(p.origin==='plan'||p.fromPlan?' · Dal piano pasti':'')+(p.uncertain?' · Controlla prima la quantità in casa':'')+'</small></div><button class="btn small" data-a="buyRow" data-v="'+esc(p.id)+'">Comprato</button>'+(p.origin==='manual'?'<button class="btn small red" data-a="shopRemove" data-v="'+esc(p.id)+'" aria-label="Rimuovi '+esc(p.name)+'">×</button>':'')+'</div></div>').join('')+(!rows.length?'<div class="empty"><b>La lista è vuota</b><p>Aggiungi un alimento o pianifica una ricetta.</p></div>':'')+(low.length?'<h2>Scorte sotto il minimo</h2>'+low.map(p=>'<button class="opt" data-a="restock" data-v="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>+ '+amountLabel(p.needed,p.unit)+'</span></button>').join(''):'')+'</section>'};
 function planView(){
  const entries=[...(db.plan||[])].sort((a,b)=>a.date.localeCompare(b.date)||Number(a.meal==='Cena')-Number(b.meal==='Cena'));
  const recipes=new Map(RECIPE_CATALOG.map(recipe=>[recipe.id,recipe]));
@@ -68,7 +72,7 @@ function planView(){
    '<button class="btn small red" data-a="planRemove" data-v="'+esc(p.id)+'">Rimuovi</button></div></div>';
  });
  open({title:'Piano pasti',body:
-  '<div class="weekly-actions"><button class="btn full" data-a="weeklyStart">Genera menu settimanale</button>'+
+  '<div class="weekly-actions">'+weeklyEntryButton()+
   (db.weeklyStart&&Kitchen.validDate(db.weeklyStart)?'<button class="btn white full" data-a="weeklySaved">Rivedi l’ultimo menu e i prezzi</button>':'')+'</div>'+
   (cards.length?cards.join(''):'<div class="empty"><b>Nessuna ricetta pianificata</b><p>Genera un menu o aggiungi le ricette che preferisci.</p></div>')+
   '<button class="btn full" data-a="goPlanShop">Apri la spesa calcolata</button><button class="btn white full" data-a="goRecipes">Scegli ricette</button>'});
@@ -112,7 +116,7 @@ document.addEventListener('click',async e=>{
  if(a==='planSave'){const date=$('#planDate').value,servings=Number($('#planServings').value);if(!date||!Kitchen.validDate(date)||!Number.isInteger(servings)||servings<1||servings>12){toast('Controlla data e persone');return}db.plan.push({id:id(),recipeId:v,date,servings,meal:$('#planMeal').value});if(save())planView();return}
  if(a==='showPlanRecipe'){showPlanRecipe(db.plan.find(p=>p.id===v));return}
  if(a==='planRemove'){db.plan=db.plan.filter(p=>p.id!==v);if(save())planView();return}
- if(a==='goPlanShop'||a==='goRecipes'){close();page=a==='goRecipes'?'recipes':'shop';render();return}
+ if(a==='goPlanShop'||a==='goRecipes'){close();page=a==='goRecipes'?'recipes':'shop';render();scrollTo(0,0);return}
  if(a==='consume'||a==='move'){consumeForm(db.items.find(p=>p.id===v),a==='move');return}
  if(a==='consumeSave'||a==='moveSave'){
   const p=db.items.find(p=>p.id===v),amount=Number($('#consumeAmount').value),unit=$('#consumeUnit').value;if(!p)return;

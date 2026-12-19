@@ -1,4 +1,4 @@
-# MyFoodWorld 1.7.0 – iPhone
+# MyFoodWorld 1.7.1 – iPhone
 
 Versione web installabile gratuita, separata dall’app Android.
 

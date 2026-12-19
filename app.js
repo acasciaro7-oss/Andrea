@@ -50,7 +50,12 @@ function daysLeft(date){return Food.days(date)}
 function countExp(){return db.items.filter(p=>{let n=daysLeft(p.exp);return Number(p.qty)>0&&n!==null&&n<=3}).length}
 function emojiFor(name){let s=norm(name);return /pasta|spaghett|penne|riso/.test(s)?'🍝':/uova/.test(s)?'🥚':/latte|yogurt|formaggio|mozzarella|ricotta/.test(s)?'🧀':/carne|pollo|prosciutto/.test(s)?'🍗':/frutta|mela|banana/.test(s)?'🍎':/verdura|zucchin|pomodor|carot/.test(s)?'🥦':/pesce|tonno|salmone/.test(s)?'🐟':'🥫'}
 function nav(){
-  return '<nav class="bottom" aria-label="Navigazione principale">'+[['home',null,'Oggi'],['items','dispensa','Dispensa'],['recipes','ricette','Ricette'],['shop','spesa','Spesa'],['nutrition','nutrizione','Nutrizione']].map(x=>'<button data-a="tab" data-v="'+x[0]+'" '+(page===x[0]?'aria-current="page" ':'')+'class="'+(page===x[0]?'active':'')+'">'+(x[1]?'<img class="nav-icon" src="brand-'+x[1]+'.webp" alt="" width="30" height="28">':'<span aria-hidden="true">⌂</span>')+x[2]+'</button>').join('')+'</nav>';
+ const tabs=[['home',null,'Oggi'],['items','dispensa','Dispensa'],['recipes','ricette','Ricette'],['weekly',null,'Menu'],['shop','spesa','Spesa'],['nutrition','nutrizione','Nutrizione']];
+ return '<nav class="bottom" aria-label="Navigazione principale">'+tabs.map(([key,icon,label])=>{
+  const artwork=icon?'<img class="nav-icon" src="brand-'+icon+'.webp" alt="" width="30" height="28">':
+   key==='weekly'?'<i class="calendar-mark" aria-hidden="true"></i>':'<span aria-hidden="true">⌂</span>';
+  return '<button data-a="tab" data-v="'+key+'"'+(key==='weekly'?' aria-label="Menu settimanale"':'')+(page===key?' aria-current="page" class="active"':'')+'>'+artwork+label+'</button>';
+ }).join('')+'</nav>';
 }
 function banner(name,sub){return '<header class="simple"><h1>'+name+'</h1><p>'+sub+'</p></header>'}
 function home(){
@@ -84,7 +89,7 @@ function shopping(){
  (db.shop.length?db.shop.map(p=>'<div class="card row" style="margin-bottom:8px"><label style="display:flex;align-items:center;gap:11px;flex:1;'+(p.done?'opacity:.5;text-decoration:line-through':'')+'"><input type="checkbox" data-a="shopToggle" data-v="'+esc(p.id)+'" '+(p.done?'checked':'')+' style="width:19px;height:19px;accent-color:#0b5147">'+esc(p.name)+'</label><button class="btn small alt" data-a="bought" data-v="'+esc(p.id)+'">Comprato</button><button class="btn small red" data-a="shopRemove" data-v="'+esc(p.id)+'">✕</button></div>').join(''):'<div class="empty"><span>🛒</span><b>La lista è vuota</b><p>Aggiungi gli alimenti che vuoi comprare.</p></div>')+'</section>';
 }
 function render(){
- $('#app').innerHTML=(storageProblem?'<section class="section"><p class="notice">'+esc(storageProblem)+'</p><button class="btn" data-a="settings">Recupera dati</button></section>':'')+(page==='home'?home():page==='items'?inventory():page==='recipes'?recipes():page==='nutrition'?nutritionPage():shopping())+nav();
+ $('#app').innerHTML=(storageProblem?'<section class="section"><p class="notice">'+esc(storageProblem)+'</p><button class="btn" data-a="settings">Recupera dati</button></section>':'')+(page==='home'?home():page==='items'?inventory():page==='recipes'?recipes():page==='nutrition'?nutritionPage():page==='weekly'?weeklyPage():shopping())+nav();
 }
 function open(html){$('#overlay').innerHTML='<div class="scrim"><section class="sheet"><div class="handle"></div><div class="row"><h2>'+html.title+'</h2><button class="close" data-a="close">×</button></div>'+html.body+'</section></div>';modal=html.title}
 function close(){if(typeof stopLiveScan==='function')stopLiveScan();$('#overlay').innerHTML='';modal=''}
@@ -255,7 +260,7 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-a]');if(!el)return;
  const act=el.dataset.a,v=el.dataset.v;
  if(act==='close'){close();return}
- if(act==='tab'){page=v;close();render();return}
+ if(act==='tab'){if(v==='weekly'){if(page!=='weekly')startWeeklyPage();return}const leavingWeekly=page==='weekly';page=v;close();render();if(leavingWeekly)scrollTo(0,0);return}
  if(act==='settings'){settings();return}
  if(act==='expiryFilter'){expiryWindow=Number(v);render();return}
  if(act==='recipesMore'){recipeLimit+=30;const y=scrollY;render();scrollTo(0,y);return}
@@ -347,7 +352,7 @@ $('#backupInput').addEventListener('change',async e=>{
  try{const data=JSON.parse(await file.text());if(!Array.isArray(data.items)||!Array.isArray(data.shop))throw Error('File non compatibile');if(!confirm('Sostituire i dati attuali con quelli del backup?'))return;db=normalizeDb(data);close();save();toast('Backup importato')}
  catch(err){toast('Backup non valido')}
 });
-window.nativeGoBack=function(){if(modal){close();return true}if(page!=='home'){page='home';render();return true}return false};
+window.nativeGoBack=function(){if(modal){close();return true}if(page==='weekly'){weeklyBack();return true}if(page!=='home'){page='home';render();return true}return false};
 
 
 document.addEventListener('change',e=>{
