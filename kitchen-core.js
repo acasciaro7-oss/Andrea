@@ -14,21 +14,56 @@ const Kitchen=(()=>{
  function stock(p){return measure(p.qty,p.unit,p.packageSize)}
  function usable(p){return Number(p.qty)>0&&(!p.exp||Food.days(p.exp)>=0)}
  function ordered(items){return items.filter(usable).slice().sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999')||String(a.id).localeCompare(String(b.id)))}
+ function allocate(ingredient, lots, remaining){
+  const want=measure(ingredient.qty,ingredient.unit);
+  let left=want?want.qty:Number(ingredient.qty);
+  const allocations=[];
+  const matching=lots.filter(p=>(!ingredient.date||!p.exp||p.exp>=ingredient.date)&&Food.productMatches(ingredient.name,p));
+  for(const p of matching){
+   const available=stock(p);
+   if(!want||!available||available.unit!==want.unit)continue;
+   const used=Math.min(remaining.get(p.id)||0,left);
+   if(used<=0)continue;
+   allocations.push({id:p.id,qty:used,unit:available.unit});
+   left=rounded(left-used);
+   remaining.set(p.id,rounded(remaining.get(p.id)-used));
+  }
+  const uncertain=left>0&&matching.some(p=>!want||stock(p)?.unit!==want.unit);
+  return {name:ingredient.name,qty:want?want.qty:ingredient.qty,unit:want?want.unit:ingredient.unit,missing:left,uncertain,allocations};
+ }
  function needs(ingredients,items){
-  const remaining=new Map(items.map(p=>[p.id,stock(p)?.qty||0]));
-  return ingredients.map(i=>{
-   const want=measure(i.qty,i.unit),lots=ordered(items).filter(p=>Food.productMatches(i.name,p));
-   let left=want?want.qty:Number(i.qty),allocations=[];
-   if(want)for(const p of lots){const s=stock(p);if(!s||s.unit!==want.unit)continue;const used=Math.min(remaining.get(p.id)||0,left);if(used>0){allocations.push({id:p.id,qty:used,unit:s.unit});left=rounded(left-used);remaining.set(p.id,rounded(remaining.get(p.id)-used))}}
-   const uncertain=lots.some(p=>{const s=stock(p);return !s||!want||s.unit!==want.unit});
-   return {name:i.name,qty:want?want.qty:i.qty,unit:want?want.unit:i.unit,missing:left,uncertain:left>0&&uncertain,allocations};
-  });
+  const lots=ordered(items),remaining=new Map(lots.map(p=>[p.id,stock(p)?.qty||0]));
+  return ingredients.map(i=>allocate(i,lots,remaining));
  }
  function recipeNeeds(r,people,items){return needs(r.ingredients.map(i=>({...i,qty:rounded(i.qty*people/r.servings)})),items)}
  function planNeeds(plan,catalog,items){
-  const combined=new Map();
-  for(const entry of plan){const r=catalog.find(r=>r.id===entry.recipeId);if(!r)continue;for(const i of r.ingredients){const m=measure(i.qty*entry.servings/r.servings,i.unit);if(!m)continue;const key=Food.norm(i.name)+'|'+m.unit;const old=combined.get(key)||{name:i.name,qty:0,unit:m.unit};old.qty=rounded(old.qty+m.qty);combined.set(key,old)}}
-  return needs([...combined.values()],items);
+  const recipes=catalog instanceof Map?catalog:new Map(catalog.map(r=>[r.id,r]));
+  const combined=new Map(),demand=new Map();
+  for(const entry of plan){
+   const recipe=recipes.get(entry.recipeId);
+   if(!recipe)continue;
+   const date=entry.date||'';
+   for(const ingredient of recipe.ingredients){
+    const amount=measure(rounded(ingredient.qty*entry.servings/recipe.servings),ingredient.unit);
+    if(!amount)continue;
+    const key=Food.norm(ingredient.name)+'|'+amount.unit;
+    const datedKey=date+'|'+key;
+    const row=demand.get(datedKey)||{name:ingredient.name,unit:amount.unit,qty:0,date,key};
+    row.qty=rounded(row.qty+amount.qty);
+    demand.set(datedKey,row);
+   }
+  }
+  const rows=[...demand.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  for(const [index,result] of needs(rows,items).entries()){
+   const key=rows[index].key;
+   const total=combined.get(key);
+   if(!total){combined.set(key,result);continue;}
+   total.qty=rounded(total.qty+result.qty);
+   total.missing=rounded(total.missing+result.missing);
+   total.uncertain=total.uncertain||result.uncertain;
+   total.allocations.push(...result.allocations);
+  }
+  return [...combined.values()];
  }
  function sameLot(a,b){
   const identity=p=>p.barcode?'code:'+p.barcode:'name:'+Food.norm(p.name);
@@ -57,7 +92,7 @@ const Kitchen=(()=>{
   for(const p of data.items){if(p.portionSize&&(!Number.isInteger(p.portionSize.count)||p.portionSize.count<1||p.portionSize.count>1000||!(p.portionSize.qty>0)||!['g','ml','pz'].includes(p.portionSize.unit)))throw Error('Porzioni della confezione non valide');if(p.ingredientKey!==undefined&&typeof p.ingredientKey!=='string')throw Error('Ingrediente non valido')}
   for(const p of data.shop)if(!p||typeof p.name!=='string'||!p.name.trim())throw Error('Una voce della spesa non è valida');
   if(data.diary!==undefined&&(!Array.isArray(data.diary)||data.diary.some(p=>!p||typeof p.name!=='string'||!p.date||!validDate(p.date)||!(Number(p.amount)>0)||!['g','ml'].includes(p.unit))))throw Error('Il diario contiene dati non validi');
-  if(data.plan!==undefined&&(!Array.isArray(data.plan)||data.plan.length>1000||data.plan.some(p=>!p||typeof p.recipeId!=='string'||!Number.isInteger(p.servings)||p.servings<1||p.servings>12||!p.date||!validDate(p.date))))throw Error('Il piano contiene dati non validi');
+  if(data.plan!==undefined&&(!Array.isArray(data.plan)||data.plan.length>1000||data.plan.some(p=>!p||typeof p.recipeId!=='string'||!Number.isInteger(p.servings)||p.servings<1||p.servings>12||!p.date||!validDate(p.date)||(p.meal!==undefined&&!['Pranzo','Cena'].includes(p.meal)))))throw Error('Il piano contiene dati non validi');
   if(data.people!==undefined&&(!Number.isInteger(data.people)||data.people<1||data.people>12))throw Error('Numero di persone non valido');
   for(const field of ['items','shop','diary','plan']){const ids=new Set();for(const p of data[field]||[]){if(p.id&&ids.has(p.id))throw Error('Identificativi duplicati nel backup');if(p.id)ids.add(p.id)}}
   return data;

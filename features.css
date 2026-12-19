@@ -18,3 +18,23 @@
 
 .expiry-reader{margin:10px 0;padding:10px;border-radius:12px;background:#f2f6fa}.expiry-reader .btn{margin:3px 0;min-height:40px}.expiry-reader .diary-meta{margin:6px 0}.expiry-reader .field{margin-bottom:6px}
 .product-picture{position:relative;display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;width:52px;height:52px;overflow:hidden;border-radius:12px;background:#f1f4f8}.product-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}.steps{padding-left:28px;line-height:1.75}.steps li{padding:8px 8px 16px}.variant-button{margin:-5px 0 17px 10px}.sheet h3{margin-top:22px}
+
+.weekly-form fieldset,.weekly-price{min-width:0}
+.weekly-form fieldset{margin:12px 0 0;padding:0;border:0}
+.weekly-form legend{padding:0;margin-bottom:6px;color:#536d61;font-weight:800;font-size:12px}
+.weekly-choices,.weekly-days{display:flex;flex-wrap:wrap;gap:6px}
+.weekly-choice{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:11px;padding:8px;font-size:13px;font-weight:650}
+.weekly-choice:has(:checked){background:var(--mint);border-color:#b4d2c4}
+.weekly-choice input{margin:0;accent-color:var(--forest)}
+.weekly-form .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.weekly-form input[type=date]{min-width:0}
+.weekly-actions{display:grid;gap:8px;margin:12px 0}
+.weekly-list{list-style:none;padding:0;margin:12px 0}
+.weekly-meal{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.weekly-meal strong,.weekly-meal small,.weekly-budget strong,.weekly-budget small{display:block}
+.weekly-meal small,.weekly-budget small{color:#536d61}
+.weekly-meal div{min-width:0}
+.weekly-meal button{flex:none}
+.weekly-budget strong{font-size:25px;line-height:1.2}
+.weekly-budget p{margin:8px 0}
+.weekly-price .field{min-width:0}

@@ -1,6 +1,6 @@
 "use strict";
-const VERSION="myfoodworld-iphone-1.6.0-v1";
-const SHELL=['./','./index.html','./app.js','./recipes.js','./recipe-additions.js','./food-tools.js','./product-tools.js','./expiry-tools.js','./kitchen-core.js','./barcode-tools.js','./daily-ui.js','./improvements.js','./recipe-tools.js','./nutrition.js','./ocr-tools.js','./brand.css','./features.css','./pwa.css','./pwa.js','./manifest.webmanifest','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./brand-icon-light.webp','./brand-icon-dark.webp','./brand-logo.webp','./brand-wordmark.webp','./brand-spesa.webp','./brand-dispensa.webp','./brand-ricette.webp','./brand-nutrizione.webp'];
+const VERSION="myfoodworld-iphone-1.7.0-v1";
+const SHELL=['./','./index.html','./app.js','./recipes.js','./recipe-additions.js','./food-tools.js','./product-tools.js','./expiry-tools.js','./kitchen-core.js','./barcode-tools.js','./daily-ui.js','./improvements.js','./weekly-plan.js','./weekly-plan-ui.js','./recipe-tools.js','./nutrition.js','./ocr-tools.js','./brand.css','./features.css','./pwa.css','./pwa.js','./manifest.webmanifest','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./brand-icon-light.webp','./brand-icon-dark.webp','./brand-logo.webp','./brand-wordmark.webp','./brand-spesa.webp','./brand-dispensa.webp','./brand-ricette.webp','./brand-nutrizione.webp'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(SHELL.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'}))))));
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='ACTIVATE_UPDATE')event.waitUntil(self.skipWaiting())});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
